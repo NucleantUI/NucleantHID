@@ -1,0 +1,19 @@
+.DS_Store
+.build/
+.swiftpm/
+Package.resolved
+xcuserdata/
+
+# Python
+.venv/
+__pycache__/
+uv.lock
+
+# The Pi's secrets: Wi-Fi and login, read by the SD card tool
+pi-zero/wifi.txt
+pi-zero/login.txt
+# Downloaded Raspberry Pi OS images
+pi-zero/.cache/
+
+# Session handoff notes
+pi-zero/progress.md

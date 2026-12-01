@@ -1,0 +1,26 @@
+[project]
+name = "nucleant-pi-zero"
+version = "0.1.0"
+description = "Prepares the SD card of a Raspberry Pi Zero 2 W game controller: Raspberry Pi OS, Wi-Fi, SSH and the pad bridge."
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = []
+
+[project.scripts]
+pi-zero = "pizero.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "pyyaml>=6",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/pizero"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
