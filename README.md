@@ -46,7 +46,10 @@ gamepads.observeButtons { gamepad, button, isPressed in
 
 ## Platforms
 
-macOS (GameController). The other platforms come one at a time.
+- **macOS, iOS and iPadOS**: GameController. Every controller the system knows, with its battery, player, light, rumble and motion.
+- **The browser** (WebAssembly): the Gamepad API. A browser reports a controller once a button is pressed on it with the page showing, then reads it every frame, in the standard layout browsers map the controllers they know to. Rumble works where the browser has it; a browser can't set a controller's player or light, or read its battery or motion.
+
+The other platforms come one at a time.
 
 ## The Pi Zero game controller
 

@@ -33,12 +33,16 @@ let package = Package(
     ],
     dependencies: [
         nucleantUI(),
+        // The browser's system's only (GamepadSystem+Wasm.swift): resolved
+        // everywhere, built for wasm alone.
+        .package(url: "https://github.com/swiftwasm/JavaScriptKit.git", .upToNextMinor(from: "0.63.0")),
     ],
     targets: [
         .target(
             name: "NucleantHID",
             dependencies: [
                 .product(name: "NucleantUI", package: "NucleantUI"),
+                .product(name: "JavaScriptKit", package: "JavaScriptKit", condition: .when(platforms: [.wasi])),
             ]
         ),
         .testTarget(
