@@ -43,6 +43,9 @@ public enum GamepadButton: Int, CaseIterable, Sendable {
 /// The kind of controller, as the system names it. A gamepad's `category`
 /// holds the name even when it is none of these.
 public enum GamepadKind: String, Sendable {
+    /// A PS3 controller (DualShock 3, Sixaxis). GameController has no name
+    /// for it: it is NucleantHID's, for one it reads the device of.
+    case dualShock3 = "DualShock 3"
     case dualShock4 = "DualShock 4"
     case dualSense = "DualSense"
     case xboxOne = "Xbox One"
@@ -53,7 +56,7 @@ public enum GamepadKind: String, Sendable {
 
     /// Whether its face buttons are the PlayStation symbols.
     public var isPlayStation: Bool {
-        self == .dualShock4 || self == .dualSense
+        self == .dualShock3 || self == .dualShock4 || self == .dualSense
     }
 }
 

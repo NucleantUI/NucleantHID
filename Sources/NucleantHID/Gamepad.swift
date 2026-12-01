@@ -26,7 +26,8 @@ public final class Gamepad: Identifiable, @unchecked Sendable {
     public internal(set) var name: String
 
     /// The system's name for its kind: "DualShock 4", "Xbox One", "MFi" …
-    public let category: String
+    /// — or "DualShock 3" for a PS3 controller, which NucleantHID names.
+    public internal(set) var category: String
 
     /// Its kind, when it is one the system names.
     public var kind: GamepadKind? { GamepadKind(rawValue: category) }
@@ -59,7 +60,7 @@ public final class Gamepad: Identifiable, @unchecked Sendable {
     /// What the controller calls `button`: "Cross" on a DualShock 4, "A" on
     /// an Xbox controller.
     public func label(for button: GamepadButton) -> String {
-        button.defaultLabel(playStation: kind?.isPlayStation ?? false)
+        button.defaultLabel(for: kind)
     }
 
     // MARK: Battery
@@ -181,8 +182,11 @@ public final class Gamepad: Identifiable, @unchecked Sendable {
 }
 
 extension GamepadButton {
-    func defaultLabel(playStation: Bool) -> String {
-        switch self {
+    /// What a controller of `kind` calls the button: the PlayStation names
+    /// on a PlayStation pad, the Xbox ones on any other.
+    func defaultLabel(for kind: GamepadKind?) -> String {
+        let playStation = kind?.isPlayStation ?? false
+        return switch self {
         case .a: playStation ? "Cross" : "A"
         case .b: playStation ? "Circle" : "B"
         case .x: playStation ? "Square" : "X"
@@ -197,8 +201,8 @@ extension GamepadButton {
         case .dpadDown: "Down"
         case .dpadLeft: "Left"
         case .dpadRight: "Right"
-        case .menu: playStation ? "Options" : "Menu"
-        case .options: playStation ? "Share" : "View"
+        case .menu: kind == .dualShock3 ? "Start" : playStation ? "Options" : "Menu"
+        case .options: kind == .dualShock3 ? "Select" : playStation ? "Share" : "View"
         case .home: playStation ? "PS" : "Home"
         case .touchpad: "Touchpad"
         case .share: "Share"

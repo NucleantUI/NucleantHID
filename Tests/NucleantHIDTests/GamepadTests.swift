@@ -125,10 +125,17 @@ struct GamepadTests {
 
     @Test("Buttons are called what the controller calls them")
     func labels() {
-        #expect(GamepadButton.a.defaultLabel(playStation: true) == "Cross")
-        #expect(GamepadButton.a.defaultLabel(playStation: false) == "A")
-        #expect(GamepadButton.menu.defaultLabel(playStation: true) == "Options")
-        #expect(GamepadButton.home.defaultLabel(playStation: false) == "Home")
+        #expect(GamepadButton.a.defaultLabel(for: .dualShock4) == "Cross")
+        #expect(GamepadButton.a.defaultLabel(for: .xboxOne) == "A")
+        #expect(GamepadButton.a.defaultLabel(for: nil) == "A")
+        #expect(GamepadButton.menu.defaultLabel(for: .dualShock4) == "Options")
+        #expect(GamepadButton.home.defaultLabel(for: .hid) == "Home")
+        // A DualShock 3's: the PlayStation names, with Start and Select.
+        #expect(GamepadKind.dualShock3.isPlayStation)
+        #expect(GamepadButton.y.defaultLabel(for: .dualShock3) == "Triangle")
+        #expect(GamepadButton.menu.defaultLabel(for: .dualShock3) == "Start")
+        #expect(GamepadButton.options.defaultLabel(for: .dualShock3) == "Select")
+        #expect(GamepadButton.home.defaultLabel(for: .dualShock3) == "PS")
     }
 
     @Test("A gamepad without a light or rumble ignores being asked for them")

@@ -21,6 +21,7 @@ struct StandardGamepadTests {
         #expect(StandardGamepad(id: "DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)")
             == StandardGamepad(id: "54c-ce6-DualSense Wireless Controller"))
         #expect(StandardGamepad(id: "Xbox Wireless Controller (STANDARD GAMEPAD Vendor: 045e Product: 0b13)").category == "Xbox One")
+        #expect(StandardGamepad(id: "PLAYSTATION(R)3 Controller (STANDARD GAMEPAD Vendor: 054c Product: 0268)").category == "DualShock 3")
     }
 
     @Test("Firefox's id: the vendor and product, then the name")
@@ -29,6 +30,7 @@ struct StandardGamepadTests {
         #expect(pad.name == "Wireless Controller")
         #expect(pad.category == "DualShock 4")
         #expect(StandardGamepad(id: "054c-05c4-Wireless Controller").category == "DualShock 4")
+        #expect(StandardGamepad(id: "54c-268-PLAYSTATION(R)3 Controller").category == "DualShock 3")
     }
 
     @Test("Safari's id: GameController's name for it, its kind told from that")
@@ -38,6 +40,7 @@ struct StandardGamepadTests {
         #expect(pad.category == "DualShock 4")
         #expect(StandardGamepad(id: "DualSense Wireless Controller Extended Gamepad").category == "DualSense")
         #expect(StandardGamepad(id: "Xbox Wireless Controller Extended Gamepad").category == "Xbox One")
+        #expect(StandardGamepad(id: "PLAYSTATION(R)3 Controller Extended Gamepad").category == "DualShock 3")
     }
 
     @Test("A controller of a kind it doesn't know is HID, its id its name")
