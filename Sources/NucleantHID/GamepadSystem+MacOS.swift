@@ -12,7 +12,7 @@
 //  device is opened as well (`PlayStation3Pad`), to start it, show its
 //  player on its lights and read the Select and PS buttons GameController
 //  leaves out. It is paired with GameController's controller of its name,
-//  in the order both came.
+//  in the order both came, and named a DualShock 3.
 //
 
 #if os(macOS)
@@ -129,6 +129,12 @@ final class GamepadSystem: NSObject, GamepadSystemPlatform {
         }, context)
         IOHIDManagerScheduleWithRunLoop(devices, CFRunLoopGetMain(), CFRunLoopMode.commonModes.rawValue)
         IOHIDManagerOpen(devices, IOOptionBits(kIOHIDOptionsTypeNone))
+        // Those plugged in already, now: paired before GameController's
+        // controllers are connected, so theirs are DualShock 3s from the
+        // start. Their matching calls come later, and find them here.
+        for device in IOHIDManagerCopyDevices(devices) as? Set<IOHIDDevice> ?? [] {
+            plugged(device)
+        }
     }
 
     private func plugged(_ device: IOHIDDevice) {
@@ -156,6 +162,7 @@ final class GamepadSystem: NSObject, GamepadSystemPlatform {
             guard let gamepad else { continue }
             pad.controller = gamepad.native
             pad.show(player: gamepad.playerIndex)
+            if gamepad.kind != .dualShock3 { gamepad.category = GamepadKind.dualShock3.rawValue }
         }
     }
 

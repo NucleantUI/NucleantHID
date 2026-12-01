@@ -57,11 +57,13 @@ struct StandardGamepad: Equatable {
     /// browser doesn't say, the one `name` names.
     static func category(vendor: UInt16?, product: UInt16?, name: String) -> String {
         let kind: GamepadKind? = switch (vendor, product) {
+        case (0x054C?, 0x0268?): .dualShock3
         case (0x054C?, 0x05C4?), (0x054C?, 0x09CC?), (0x054C?, 0x0BA0?): .dualShock4
         case (0x054C?, 0x0CE6?), (0x054C?, 0x0DF2?): .dualSense
         case (0x045E?, _): .xboxOne
         default:
             switch name.lowercased() {
+            case let lower where lower.contains("playstation(r)3") || lower.contains("dualshock 3"): .dualShock3
             case let lower where lower.contains("dualshock"): .dualShock4
             case let lower where lower.contains("dualsense"): .dualSense
             case let lower where lower.contains("xbox"): .xboxOne
