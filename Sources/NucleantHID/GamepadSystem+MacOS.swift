@@ -8,11 +8,18 @@
 //  through the controller's haptics (CoreHaptics). Everything arrives on
 //  the main queue.
 //
+//  A PlayStation 3 pad GameController lists but leaves silent: its HID
+//  device is opened as well (`PlayStation3Pad`), to start it, show its
+//  player on its lights and read the Select and PS buttons GameController
+//  leaves out. It is paired with GameController's controller of its name,
+//  in the order both came.
+//
 
 #if os(macOS)
 import CoreHaptics
 import Foundation
 import GameController
+import IOKit.hid
 import NucleantUI
 
 final class GamepadSystem: NSObject, GamepadSystemPlatform {
@@ -25,9 +32,15 @@ final class GamepadSystem: NSObject, GamepadSystemPlatform {
     private var hapticEngines: [ObjectIdentifier: CHHapticEngine] = [:]
     private var hapticPlayers: [ObjectIdentifier: CHHapticPatternPlayer] = [:]
 
+    /// The PlayStation 3 pads' HID devices, as they come and go.
+    private let playStation3Devices = IOHIDManagerCreate(kCFAllocatorDefault, IOOptionBits(kIOHIDOptionsTypeNone))
+    /// The PlayStation 3 pads plugged in, in the order they came.
+    private var playStation3Pads: [PlayStation3Pad] = []
+
     init(manager: GamepadManager) {
         self.manager = manager
         super.init()
+        watchPlayStation3Pads()
         // GameController posts these on the main thread.
         let center = NotificationCenter.default
         center.addObserver(self, selector: #selector(didConnect), name: .GCControllerDidConnect, object: nil)
@@ -40,6 +53,9 @@ final class GamepadSystem: NSObject, GamepadSystemPlatform {
 
     deinit {
         NotificationCenter.default.removeObserver(self)
+        for pad in playStation3Pads { pad.close() }
+        IOHIDManagerUnscheduleFromRunLoop(playStation3Devices, CFRunLoopGetMain(), CFRunLoopMode.commonModes.rawValue)
+        IOHIDManagerClose(playStation3Devices, IOOptionBits(kIOHIDOptionsTypeNone))
     }
 
     @objc private func didConnect(_ note: Notification) {
@@ -66,6 +82,7 @@ final class GamepadSystem: NSObject, GamepadSystemPlatform {
             hasMotion: controller.motion != nil,
             playerIndex: controller.playerIndex == .indexUnset ? nil : controller.playerIndex.rawValue
         )
+        pairPlayStation3Pads()
         read(profile, into: gamepad)
         readBattery(controller, into: gamepad)
 
@@ -91,6 +108,63 @@ final class GamepadSystem: NSObject, GamepadSystemPlatform {
         hapticPlayers[ObjectIdentifier(controller)] = nil
         hapticEngines.removeValue(forKey: ObjectIdentifier(controller))?.stop()
         manager.disconnected(controller)
+    }
+
+    // MARK: - PlayStation 3 pads
+
+    private func watchPlayStation3Pads() {
+        let devices = playStation3Devices
+        IOHIDManagerSetDeviceMatching(devices, [
+            kIOHIDVendorIDKey: PlayStation3Report.vendorID,
+            kIOHIDProductIDKey: PlayStation3Report.productID,
+        ] as CFDictionary)
+        let context = Unmanaged.passUnretained(self).toOpaque()
+        IOHIDManagerRegisterDeviceMatchingCallback(devices, { context, _, _, device in
+            guard let context else { return }
+            Unmanaged<GamepadSystem>.fromOpaque(context).takeUnretainedValue().plugged(device)
+        }, context)
+        IOHIDManagerRegisterDeviceRemovalCallback(devices, { context, _, _, device in
+            guard let context else { return }
+            Unmanaged<GamepadSystem>.fromOpaque(context).takeUnretainedValue().unplugged(device)
+        }, context)
+        IOHIDManagerScheduleWithRunLoop(devices, CFRunLoopGetMain(), CFRunLoopMode.commonModes.rawValue)
+        IOHIDManagerOpen(devices, IOOptionBits(kIOHIDOptionsTypeNone))
+    }
+
+    private func plugged(_ device: IOHIDDevice) {
+        guard !playStation3Pads.contains(where: { CFEqual($0.device, device) }) else { return }
+        let pad = PlayStation3Pad(device: device) { [weak self] pad in
+            self?.playStation3ButtonsChanged(pad)
+        }
+        playStation3Pads.append(pad)
+        pairPlayStation3Pads()
+        pad.open()
+    }
+
+    private func unplugged(_ device: IOHIDDevice) {
+        guard let index = playStation3Pads.firstIndex(where: { CFEqual($0.device, device) }) else { return }
+        playStation3Pads.remove(at: index).close()
+    }
+
+    /// Each pad not yet paired, with the first controller of its name not
+    /// paired either: GameController says nothing of which device is whose.
+    private func pairPlayStation3Pads() {
+        for pad in playStation3Pads where pad.controller == nil {
+            let gamepad = manager.gamepads.first { gamepad in
+                gamepad.native.vendorName == pad.name && !playStation3Pads.contains { $0.controller === gamepad.native }
+            }
+            guard let gamepad else { continue }
+            pad.controller = gamepad.native
+            pad.show(player: gamepad.playerIndex)
+        }
+    }
+
+    /// Select or PS changed: the gamepad read again, with them.
+    private func playStation3ButtonsChanged(_ pad: PlayStation3Pad) {
+        guard let controller = pad.controller, let profile = controller.extendedGamepad,
+              let gamepad = manager.gamepad(for: controller)
+        else { return }
+        read(profile, into: gamepad)
     }
 
     // MARK: - Reading
@@ -124,6 +198,12 @@ final class GamepadSystem: NSObject, GamepadSystemPlatform {
             check(dualSense.touchpadButton, .touchpad)
         } else if let xbox = profile as? GCXboxGamepad {
             check(xbox.buttonShare, .share)
+        }
+        // A PlayStation 3 pad's Select and PS, which GameController leaves
+        // out.
+        if let controller = profile.controller,
+           let pad = playStation3Pads.first(where: { $0.controller === controller }) {
+            pressed.formUnion(pad.buttons)
         }
 
         gamepad.update(
@@ -163,6 +243,8 @@ final class GamepadSystem: NSObject, GamepadSystemPlatform {
 
     func setPlayerIndex(_ index: Int?, of gamepad: Gamepad) {
         gamepad.native.playerIndex = index.flatMap(GCControllerPlayerIndex.init(rawValue:)) ?? .indexUnset
+        // A PlayStation 3 pad's lights, which GameController doesn't set.
+        playStation3Pads.first { $0.controller === gamepad.native }?.show(player: index)
     }
 
     func setLight(_ color: Color, of gamepad: Gamepad) {

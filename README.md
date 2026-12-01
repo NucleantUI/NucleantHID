@@ -47,6 +47,7 @@ gamepads.observeButtons { gamepad, button, isPressed in
 ## Platforms
 
 - **macOS, iOS and iPadOS**: GameController. Every controller the system knows, with its battery, player, light, rumble and motion.
+  - On the Mac, a PS3 controller plugged in over USB works too. GameController lists it but leaves it silent, so NucleantHID opens it itself to start it, show its player on its lights and read the Select and PS buttons GameController leaves out. If it has been plugged in a while, press PS once.
 - **The browser** (WebAssembly): the Gamepad API. A browser reports a controller once a button is pressed on it with the page showing, then reads it every frame, in the standard layout browsers map the controllers they know to. Rumble works where the browser has it; a browser can't set a controller's player or light, or read its battery or motion.
 
 The other platforms come one at a time.
